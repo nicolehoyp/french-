@@ -1347,18 +1347,220 @@ const newestHW = () => HW[HW.length-1].id;
 const bank = () => store.get('fr-wrong', {});
 const hist = () => store.get('fr-hist', []);
 
+/* ============================ 地圖 ============================ */
+const mapView=(function(){
+const MAP_CSS="\n/* 設計：安靜的紙面感，五塊拼圖各一個顏色；英文在上、法文在下 */\n:host{display:block;background:var(--bg);color:var(--ink);border-radius:14px;padding:6px 14px 24px;font:16px/1.65 var(--font-body);--bg:#f7f6f2;--card:#fff;--ink:#1d2330;--mute:#5f6676;--line:#e3e0d8;--fr:#1c4fd8;--c1:#2f6fed;--c2:#d9531e;--c3:#1f8a5b;--c4:#8a4fd1;--c5:#b07a00;--soft1:#e8effd;--soft2:#fbe9e0;--soft3:#e0f3ea;--soft4:#f0e8fa;--soft5:#f8f0d8}\n*{box-sizing:border-box}\n\n\n.wrap{max-width:760px;margin:0 auto;padding:6px 0 20px}\n.lead{color:var(--mute);margin:0 0 20px}\n.tip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--mute);margin:0 0 24px}\n.tip b{color:var(--ink)}\n.nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 28px}\n.nav a{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px}\n.nav a:focus-visible,.fr:focus-visible,summary:focus-visible{outline:3px solid var(--fr);outline-offset:2px}\n.nav i{width:10px;height:10px;border-radius:50%;display:inline-block}\n\n\n.piece{margin:0 0 36px}\n.ph{display:flex;gap:12px;align-items:baseline;margin:0 0 6px}\n.num{width:30px;height:30px;border-radius:8px;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex:none}\n.ph h2{font-size:21px;margin:0;line-height:1.3}\n.say{margin:0 0 14px;color:var(--mute);font-size:15px}\n.rows{display:grid;gap:10px}\n.row{background:var(--card);border:1px solid var(--line);border-left-width:5px;border-radius:10px;padding:11px 14px}\n.en{font-size:17px;font-weight:600;margin:0}\n.fr{display:block;width:100%;text-align:left;background:none;border:0;padding:2px 0;margin:2px 0 0;color:var(--fr);font:inherit;font-size:17px;cursor:pointer;border-radius:6px}\n.fr::after{content:\" 🔊\";font-size:12px;opacity:.55}\n.note{margin:4px 0 0;font-size:14px;color:var(--mute)}\n.note b{color:var(--ink);font-weight:600}\n.l{float:right;font-size:12px;color:var(--mute);margin-left:8px}\n.p1 .row{border-left-color:var(--c1)}.p2 .row{border-left-color:var(--c2)}.p3 .row{border-left-color:var(--c3)}.p4 .row{border-left-color:var(--c4)}.p5 .row{border-left-color:var(--c5)}\n.sub{font-size:15px;font-weight:700;margin:18px 0 8px;color:var(--ink)}\n.p1 .num{background:var(--c1)}.p2 .num{background:var(--c2)}.p3 .num{background:var(--c3)}.p4 .num{background:var(--c4)}.p5 .num{background:var(--c5)}\n\n\n.glos{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}\n.glos summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none}\n.glos summary::-webkit-details-marker{display:none}\n.glos summary::before{content:\"＋ \";color:var(--mute)}\n.glos[open] summary::before{content:\"－ \"}\n.tw{overflow-x:auto;padding:0 12px 14px}\n.glos table{border-collapse:collapse;width:100%;min-width:420px;font-size:14px}\n.glos th,.glos td{text-align:left;padding:7px 8px;border-top:1px solid var(--line);vertical-align:top}\n.glos th{font-weight:600;color:var(--mute)}\n.foot{margin-top:28px;font-size:13px;color:var(--mute)}\n\n\n.tabs{display:flex;gap:8px;margin:0 0 20px;position:sticky;top:var(--navh,58px);z-index:5;background:var(--bg);padding:8px 0}\n.tabs button{flex:1;padding:11px 8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}\n.tabs button[aria-selected=\"true\"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}\n.tabs button:focus-visible{outline:3px solid var(--fr);outline-offset:2px}\n.sg{margin:0 0 30px}\n.sg h2{font-size:21px;margin:0 0 4px}\n.sg .say{margin:0 0 12px}\n.sc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px}\n.sch{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 6px}\n.ipa{font-size:24px;font-weight:700;color:var(--c2);font-family:\"Noto Sans\",\"Charis SIL\",\"Gentium Plus\",serif}\n.like{color:var(--mute);font-size:14px}\n.sc .l{float:none;margin-left:auto}\n.rl{display:grid;grid-template-columns:minmax(110px,170px) 1fr;gap:6px 12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}\n.rl:first-of-type{border-top:0}\n.cond{color:var(--mute)}\n.chips{display:flex;flex-wrap:wrap;gap:6px}\n.chip{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:3px 9px;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;text-align:left}\n.chip b{color:var(--fr);font-weight:600}\n.chip i{font-style:normal;color:var(--mute);font-size:12px}\n.chip:focus-visible{outline:3px solid var(--fr);outline-offset:2px}\n.snote{font-size:13px;color:var(--mute);margin:6px 0 0}\n.lk{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}\n.lk th,.lk td{text-align:left;padding:7px 10px;border-top:1px solid var(--line)}\n.lk th{color:var(--mute);font-weight:600;border-top:0}\n.lk td:nth-child(2){color:var(--c2);font-weight:700;font-size:16px}\n.tw2{overflow-x:auto}\n.ssub{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}\n.ssub button{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}\n.ssub button:focus-visible{outline:3px solid var(--fr);outline-offset:2px}\n@media (max-width:480px){.rl{grid-template-columns:1fr}}\n\n:host([data-dark]){color-scheme:dark;--bg:#141720;--card:#1c2030;--ink:#eceef5;--mute:#a1a8ba;--line:#2c3246;--fr:#8fb0ff;--soft1:#1b2745;--soft2:#3a2219;--soft3:#17332a;--soft4:#2b2142;--soft5:#3a3015}\n";
+const MAP_GRAM="\n<p class=\"tip\"><b>怎麼用：</b>藍色的法文可以點，會念給你聽。不用背術語，看英文句子就知道這條在做什麼。</p>\n<nav class=\"nav\" aria-label=\"五塊拼圖\">\n<a href=\"#p1\"><i style=\"background:var(--c1)\"></i>1 a／the／my</a>\n<a href=\"#p2\"><i style=\"background:var(--c2)\"></i>2 替身字</a>\n<a href=\"#p3\"><i style=\"background:var(--c3)\"></i>3 時間線</a>\n<a href=\"#p4\"><i style=\"background:var(--c4)\"></i>4 問、不、命令</a>\n<a href=\"#p5\"><i style=\"background:var(--c5)\"></i>5 多少、哪裡、何時</a>\n</nav>\n\n<style>\n.piece{margin:0 0 36px}\n.ph{display:flex;gap:12px;align-items:baseline;margin:0 0 6px}\n.num{width:30px;height:30px;border-radius:8px;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;flex:none}\n.ph h2{font-size:21px;margin:0;line-height:1.3}\n.say{margin:0 0 14px;color:var(--mute);font-size:15px}\n.rows{display:grid;gap:10px}\n.row{background:var(--card);border:1px solid var(--line);border-left-width:5px;border-radius:10px;padding:11px 14px}\n.en{font-size:17px;font-weight:600;margin:0}\n.fr{display:block;width:100%;text-align:left;background:none;border:0;padding:2px 0;margin:2px 0 0;color:var(--fr);font:inherit;font-size:17px;cursor:pointer;border-radius:6px}\n.fr::after{content:\" 🔊\";font-size:12px;opacity:.55}\n.note{margin:4px 0 0;font-size:14px;color:var(--mute)}\n.note b{color:var(--ink);font-weight:600}\n.l{float:right;font-size:12px;color:var(--mute);margin-left:8px}\n.p1 .row{border-left-color:var(--c1)}.p2 .row{border-left-color:var(--c2)}.p3 .row{border-left-color:var(--c3)}.p4 .row{border-left-color:var(--c4)}.p5 .row{border-left-color:var(--c5)}\n.sub{font-size:15px;font-weight:700;margin:18px 0 8px;color:var(--ink)}\n.p1 .num{background:var(--c1)}.p2 .num{background:var(--c2)}.p3 .num{background:var(--c3)}.p4 .num{background:var(--c4)}.p5 .num{background:var(--c5)}\n</style>\n\n<section class=\"piece p1\" id=\"p1\">\n<div class=\"ph\"><span class=\"num\">1</span><h2>名詞前面的小字：a、the、my、this</h2></div>\n<p class=\"say\">英文只有一個 the，法文要看這個東西是「男生組」還是「女生組」，字尾的形容詞也跟著變。（第 11、12、13、17 課）</p>\n<div class=\"rows\">\n<div class=\"row\"><p class=\"en\">a sister／a brother</p><button class=\"fr\" data-s=\"une sœur, un frère\">une sœur ／ un frère</button><p class=\"note\"><b>a</b> 有兩種：un（男）、une（女）。複數是 des（some）。<span class=\"l\">11</span></p></div>\n<div class=\"row\"><p class=\"en\">The book is here.</p><button class=\"fr\" data-s=\"Le livre est ici.\">Le livre est ici.</button><p class=\"note\"><b>the</b> 有三種：le（男）、la（女）、les（複數）。<span class=\"l\">11</span></p></div>\n<div class=\"row\"><p class=\"en\">I drink some coffee.</p><button class=\"fr\" data-s=\"Je bois du café.\">Je bois du café.</button><p class=\"note\"><b>some</b>（不能數的東西）：du、de la。<span class=\"l\">17</span></p></div>\n<div class=\"row\"><p class=\"en\">I am going to the cinema.</p><button class=\"fr\" data-s=\"Je vais au cinéma.\">Je vais au cinéma.</button><p class=\"note\">to ＋ the 會黏成 <b>au</b>；of ＋ the 黏成 <b>du</b>。<span class=\"l\">12</span></p></div>\n<div class=\"row\"><p class=\"en\">She is my wife.</p><button class=\"fr\" data-s=\"C'est ma femme.\">C'est ma femme.</button><p class=\"note\"><b>my</b>：mon（男）、ma（女）、mes（複數）。<span class=\"l\">12</span></p></div>\n<div class=\"row\"><p class=\"en\">This dress is beautiful.</p><button class=\"fr\" data-s=\"Cette robe est belle.\">Cette robe est belle.</button><p class=\"note\"><b>this／that</b>：ce、cet、cette、ces。<span class=\"l\">13</span></p></div>\n<div class=\"row\"><p class=\"en\">a small house</p><button class=\"fr\" data-s=\"une petite maison\">une petite maison</button><p class=\"note\">女生組的形容詞加 <b>e</b>，複數再加 <b>s</b>。英文的形容詞不會變。<span class=\"l\">13</span></p></div>\n</div>\n</section>\n\n<section class=\"piece p2\" id=\"p2\">\n<div class=\"ph\"><span class=\"num\">2</span><h2>替身字：用小字代替前面講過的人或東西</h2></div>\n<p class=\"say\">英文的 him／her／it／there 在法文分得比較細。先看你要代替的是哪一種：<b>誰得到它</b>、<b>什麼東西</b>、<b>哪裡</b>、<b>多少</b>。（第 13、14、18、19、20 課）</p>\n<div class=\"rows\">\n<div class=\"row\"><p class=\"en\">Are you coming with me?</p><button class=\"fr\" data-s=\"Tu viens avec moi ?\">Tu viens avec moi ?</button><p class=\"note\">me／you／him／them 放在 with、for 後面或要強調時：<b>moi、toi、lui、eux</b>。<span class=\"l\">13</span></p></div>\n<div class=\"row\"><p class=\"en\">I am watching her.</p><button class=\"fr\" data-s=\"Je la regarde.\">Je la regarde.</button><p class=\"note\">直接被動作碰到的人或東西（英文沒有 to）：<b>le、la、les</b>。<span class=\"l\">19</span></p></div>\n<div class=\"row\"><p class=\"en\">I call him.（打給他）</p><button class=\"fr\" data-s=\"Je lui téléphone.\">Je lui téléphone.</button><p class=\"note\">英文有 <b>to</b> 的那個人：<b>lui</b>（他／她）、<b>leur</b>（他們）。法文是 téléphoner <b>à</b> quelqu'un。<span class=\"l\">18</span></p></div>\n<div class=\"row\"><p class=\"en\">I give him a book.</p><button class=\"fr\" data-s=\"Je lui donne un livre.\">Je lui donne un livre.</button><p class=\"note\">「給誰」＝ lui；「什麼東西」＝ un livre。<span class=\"l\">18</span></p></div>\n<div class=\"row\"><p class=\"en\">I am going there.</p><button class=\"fr\" data-s=\"J'y vais.\">J'y vais.</button><p class=\"note\"><b>y</b>＝there，代替前面說過的地點。<span class=\"l\">14</span></p></div>\n<div class=\"row\"><p class=\"en\">I want some.</p><button class=\"fr\" data-s=\"J'en veux.\">J'en veux.</button><p class=\"note\"><b>en</b>＝some／of it，代替「一些、數量」。<span class=\"l\">20</span></p></div>\n<div class=\"row\"><p class=\"en\">People speak French.／We speak French.</p><button class=\"fr\" data-s=\"On parle français.\">On parle français.</button><p class=\"note\"><b>on</b>＝we／people／one，動詞用 il 的形式。<span class=\"l\">15</span></p></div>\n<div class=\"row\"><p class=\"en\">I like that.</p><button class=\"fr\" data-s=\"J'aime ça.\">J'aime ça.</button><p class=\"note\"><b>ça</b>＝that，只代替東西，不代替人。<span class=\"l\">20</span></p></div>\n</div>\n<p class=\"note\" style=\"margin-top:12px\"><b>判斷口訣：</b>句子裡有「to＋人」就用 lui／leur；沒有 to 就用 le／la／les。</p>\n</section>\n\n<section class=\"piece p3\" id=\"p3\">\n<div class=\"ph\"><span class=\"num\">3</span><h2>動詞時間線：什麼時候發生</h2></div>\n<p class=\"say\">法文沒有 -ing。用哪一個動詞形式，看事情在時間線的哪個位置。（第 11 到 22 課）</p>\n<div class=\"rows\">\n<div class=\"row\"><p class=\"en\">I eat.／I am eating.</p><button class=\"fr\" data-s=\"Je mange.\">Je mange.</button><p class=\"note\"><b>現在</b>：一個形式包辦兩種英文。<span class=\"l\">11–16</span></p></div>\n<div class=\"row\"><p class=\"en\">I am going to eat.</p><button class=\"fr\" data-s=\"Je vais manger.\">Je vais manger.</button><p class=\"note\"><b>快要做</b>：aller（去）＋ 動詞原形。<span class=\"l\">19</span></p></div>\n<div class=\"row\"><p class=\"en\">I have just come back.</p><button class=\"fr\" data-s=\"Je viens de rentrer.\">Je viens de rentrer.</button><p class=\"note\"><b>剛剛做完</b>：venir de ＋ 動詞原形。<span class=\"l\">21</span></p></div>\n<div class=\"row\"><p class=\"en\">I ate.／I have eaten.</p><button class=\"fr\" data-s=\"J'ai mangé.\">J'ai mangé.</button><p class=\"note\"><b>做完了／發生了一次</b>：avoir ＋ 過去分詞。<span class=\"l\">17</span></p></div>\n<div class=\"row\"><p class=\"en\">She left.／She has left.</p><button class=\"fr\" data-s=\"Elle est partie.\">Elle est partie.</button><p class=\"note\">「來去進出」類的動詞改用 être，分詞要跟主語配合（女生加 e）。<span class=\"l\">18</span></p></div>\n<div class=\"row\"><p class=\"en\">I was crossing the bridge.</p><button class=\"fr\" data-s=\"Je traversais le pont.\">Je traversais le pont.</button><p class=\"note\"><b>當時的背景／正在做</b>：imparfait（was ～ing）。<span class=\"l\">22</span></p></div>\n<div class=\"row\"><p class=\"en\">Before, I used to have a coffee every morning.</p><button class=\"fr\" data-s=\"Avant, je prenais un café tous les matins.\">Avant, je prenais un café tous les matins.</button><p class=\"note\"><b>過去的習慣</b>：同一個 imparfait（used to）。<span class=\"l\">22</span></p></div>\n<div class=\"row\"><p class=\"en\">I was watching a film when the phone rang.</p><button class=\"fr\" data-s=\"Je regardais un film quand le téléphone a sonné.\">Je regardais un film quand le téléphone a sonné.</button><p class=\"note\"><b>背景 ＋ 突然發生的事</b>：前面用 imparfait，後面用 j'ai mangé 那種。<span class=\"l\">22</span></p></div>\n<div class=\"row\"><p class=\"en\">I can come.／I want to leave.／I know how to swim.</p><button class=\"fr\" data-s=\"Je peux venir. Je veux partir. Je sais nager.\">Je peux venir. ／ Je veux partir. ／ Je sais nager.</button><p class=\"note\">can＝pouvoir、want＝vouloir、know how＝savoir，後面接動詞原形。<span class=\"l\">18–19</span></p></div>\n<div class=\"row\"><p class=\"en\">I get up at seven.</p><button class=\"fr\" data-s=\"Je me lève à sept heures.\">Je me lève à sept heures.</button><p class=\"note\">get up／wash 這類「對自己做」的動詞，前面多一個 me／te／se。<span class=\"l\">16、21</span></p></div>\n</div>\n</section>\n\n<section class=\"piece p4\" id=\"p4\">\n<div class=\"ph\"><span class=\"num\">4</span><h2>句子變形：問、不、命令</h2></div>\n<p class=\"say\">把同一句話改成問句、否定句或命令。（第 11、13、14、16、20、21 課）</p>\n<div class=\"rows\">\n<div class=\"row\"><p class=\"en\">Are you coming?</p><button class=\"fr\" data-s=\"Tu viens ? Est-ce que tu viens ? Viens-tu ?\">Tu viens ? ／ Est-ce que tu viens ? ／ Viens-tu ?</button><p class=\"note\">三種問法：語調上揚、加 est-ce que、把動詞放前面。<span class=\"l\">16</span></p></div>\n<div class=\"row\"><p class=\"en\">Who is it? What is it? Where? When? Why?</p><button class=\"fr\" data-s=\"Qui est-ce ? Qu'est-ce que c'est ? Où ? Quand ? Pourquoi ?\">Qui ? Que ? Où ? Quand ? Pourquoi ?</button><p class=\"note\">who＝qui、what＝que／quoi、where＝où、when＝quand、why＝pourquoi。<span class=\"l\">11–16</span></p></div>\n<div class=\"row\"><p class=\"en\">How old are you?</p><button class=\"fr\" data-s=\"Quel âge as-tu ?\">Quel âge as-tu ?</button><p class=\"note\">法文問「你有幾歲」，用 avoir，不用 be。<span class=\"l\">12</span></p></div>\n<div class=\"row\"><p class=\"en\">I don't eat.</p><button class=\"fr\" data-s=\"Je ne mange pas.\">Je ne mange pas.</button><p class=\"note\">not＝<b>ne ～ pas</b>，夾住動詞。<span class=\"l\">13</span></p></div>\n<div class=\"row\"><p class=\"en\">I don't drink any coffee.</p><button class=\"fr\" data-s=\"Je ne bois pas de café.\">Je ne bois pas de café.</button><p class=\"note\">否定後面的 some 變成 <b>de</b>。<span class=\"l\">17</span></p></div>\n<div class=\"row\"><p class=\"en\">I don't do it anymore.</p><button class=\"fr\" data-s=\"Je n'en fais plus.\">Je n'en fais plus.</button><p class=\"note\">no longer＝<b>ne ～ plus</b>。<span class=\"l\">20</span></p></div>\n<div class=\"row\"><p class=\"en\">Turn left.</p><button class=\"fr\" data-s=\"Tourne à gauche.\">Tourne à gauche.</button><p class=\"note\">命令：直接拿掉主詞。對 you（tu）時 -er 動詞去掉最後的 s。<span class=\"l\">14</span></p></div>\n<div class=\"row\"><p class=\"en\">Don't turn.</p><button class=\"fr\" data-s=\"Ne tourne pas.\">Ne tourne pas.</button><p class=\"note\">Don't ＝ <b>ne ～ pas</b> 夾住命令。<span class=\"l\">14</span></p></div>\n<div class=\"row\"><p class=\"en\">Go to bed early.／Don't go to bed late.</p><button class=\"fr\" data-s=\"Couche-toi tôt. Ne te couche pas tard.\">Couche-toi tôt. ／ Ne te couche pas tard.</button><p class=\"note\">肯定命令：me／te 變 moi／toi 放後面；否定命令：維持 te 放前面。<span class=\"l\">21</span></p></div>\n</div>\n</section>\n\n<section class=\"piece p5\" id=\"p5\">\n<div class=\"ph\"><span class=\"num\">5</span><h2>小字：多少、哪裡、何時、為什麼</h2></div>\n<p class=\"say\">這些是英文裡 a lot、in、at、for、since 的法文版。（第 12、14、15、18、20、22 課）</p>\n<div class=\"rows\">\n<div class=\"row\"><p class=\"en\">He eats a lot.／I have a lot of friends.</p><button class=\"fr\" data-s=\"Il mange beaucoup. J'ai beaucoup d'amis.\">Il mange beaucoup. ／ J'ai beaucoup d'amis.</button><p class=\"note\">a lot＝beaucoup、little＝peu、a bit＝un peu。後面接名詞要加 <b>de</b>。<span class=\"l\">20</span></p></div>\n<div class=\"row\"><p class=\"en\">It is too noisy.</p><button class=\"fr\" data-s=\"C'est trop bruyant.\">C'est trop bruyant.</button><p class=\"note\">too＝trop、enough＝assez。<span class=\"l\">20</span></p></div>\n<div class=\"row\"><p class=\"en\">Why? Because it is noisy.</p><button class=\"fr\" data-s=\"Pourquoi ? Parce que c'est bruyant.\">Pourquoi ? ／ Parce que c'est bruyant.</button><p class=\"note\">why＝pourquoi、because＝parce que。<span class=\"l\">20</span></p></div>\n<div class=\"row\"><p class=\"en\">I am going to France.／I am in Paris.</p><button class=\"fr\" data-s=\"Je vais en France. Je suis à Paris.\">Je vais en France. ／ Je suis à Paris.</button><p class=\"note\">國家用 en／au／aux，城市用 à。<span class=\"l\">11</span></p></div>\n<div class=\"row\"><p class=\"en\">The cat is under the table.</p><button class=\"fr\" data-s=\"Le chat est sous la table.\">Le chat est sous la table.</button><p class=\"note\">in＝dans、on＝sur、under＝sous、in front of＝devant、behind＝derrière。<span class=\"l\">12</span></p></div>\n<div class=\"row\"><p class=\"en\">There is a cat on the table.</p><button class=\"fr\" data-s=\"Il y a un chat sur la table.\">Il y a un chat sur la table.</button><p class=\"note\">there is／there are 一律是 <b>il y a</b>。<span class=\"l\">12</span></p></div>\n<div class=\"row\"><p class=\"en\">I am going to Paris to learn French.</p><button class=\"fr\" data-s=\"Je vais à Paris pour apprendre le français.\">Je vais à Paris pour apprendre le français.</button><p class=\"note\">in order to／for＝<b>pour</b>。with＝avec。<span class=\"l\">14、22</span></p></div>\n<div class=\"row\"><p class=\"en\">I leave in two days.</p><button class=\"fr\" data-s=\"Je pars dans deux jours.\">Je pars dans deux jours.</button><p class=\"note\">in ＋ 一段時間（之後才發生）＝dans。<span class=\"l\">18</span></p></div>\n<div class=\"row\"><p class=\"en\">He worked in Paris from 2000 to 2010.</p><button class=\"fr\" data-s=\"Il a travaillé à Paris de 2000 à 2010.\">Il a travaillé à Paris de 2000 à 2010.</button><p class=\"note\">from … to＝de … à；until＝jusqu'à；for（多久）＝pendant；since＝depuis。<span class=\"l\">22</span></p></div>\n<div class=\"row\"><p class=\"en\">At eight o'clock</p><button class=\"fr\" data-s=\"À huit heures\">À huit heures</button><p class=\"note\">at ＋ 時刻＝à。<span class=\"l\">15</span></p></div>\n</div>\n</section>\n\n<style>\n.glos{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}\n.glos summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none}\n.glos summary::-webkit-details-marker{display:none}\n.glos summary::before{content:\"＋ \";color:var(--mute)}\n.glos[open] summary::before{content:\"－ \"}\n.tw{overflow-x:auto;padding:0 12px 14px}\n.glos table{border-collapse:collapse;width:100%;min-width:420px;font-size:14px}\n.glos th,.glos td{text-align:left;padding:7px 8px;border-top:1px solid var(--line);vertical-align:top}\n.glos th{font-weight:600;color:var(--mute)}\n.foot{margin-top:28px;font-size:13px;color:var(--mute)}\n</style>\n<details class=\"glos\">\n<summary>老師的術語，翻成白話</summary>\n<div class=\"tw\"><table>\n<thead><tr><th>老師說</th><th>白話</th><th>英文</th></tr></thead>\n<tbody>\n<tr><td>冠詞</td><td>名詞前面的 a／the／some</td><td>article</td></tr>\n<tr><td>直接賓語</td><td>被動作直接碰到的人或東西</td><td>him／her／it／them</td></tr>\n<tr><td>間接賓語</td><td>「給誰」那個人（有 to）</td><td>(to) him／her／them</td></tr>\n<tr><td>代名詞</td><td>替身字</td><td>pronoun</td></tr>\n<tr><td>主有形容詞</td><td>my／your／his</td><td>possessive</td></tr>\n<tr><td>指示形容詞</td><td>this／that</td><td>demonstrative</td></tr>\n<tr><td>代動詞</td><td>對自己做的動詞（起床、洗）</td><td>get up／wash oneself</td></tr>\n<tr><td>複合過去時</td><td>做完了</td><td>I ate／I have eaten</td></tr>\n<tr><td>未完成過去時</td><td>當時正在做、過去習慣</td><td>was ～ing／used to</td></tr>\n<tr><td>最近過去時</td><td>剛剛做完</td><td>have just</td></tr>\n<tr><td>最近將來時</td><td>快要做</td><td>be going to</td></tr>\n<tr><td>命令式</td><td>叫人做事</td><td>Do it!</td></tr>\n<tr><td>部分冠詞</td><td>不能數的東西前的 some</td><td>some</td></tr>\n</tbody></table></div>\n</details>\n<p class=\"foot\">英文句子和對應是我整理翻譯的，不是課本原文。法文和英文的時態不是一對一，頁面上已盡量並列兩種說法。這頁只整理第十一到二十二課出現過的東西。</p>\n";
+
+// [id, ipa, title(like), lessons, group, rules[[cond, [[fr,ipa,zh],..]],..], note]
+var SOUNDS=[
+// ---- 母音
+["a","[a]","像漢語 a，嘴自然張開","1、2","v",[
+["a、à、â",[["la","la","（陰性）這個"],["là","la","那裡"],["âne","an","驢子"]]],
+["emm、enn 裡的 e",[["femme","fam","女人"],["solennel","sɔlanɛl","隆重的"]]]],""],
+["i","[i]","像漢語 i","2、9","v",[
+["i、î、ï",[["il","il","他"],["île","il","島"],["maïs","mais","玉米（s 要發音）"]]],
+["y 在子音前",[["stylo","stilo","原子筆"],["type","tip","類型"],["cycle","sikl","週期"]]],
+["y 在 lyre、lycée 這類字",[["lyre","lir","豎琴"],["lycée","lise","高中"]]]],""],
+["y","[y]","像漢語 ü（嘴圓、舌前）","4","v",[
+["u、û",[["une","yn","一個（陰性）"],["lune","lyn","月亮"],["sûr","syr","確定的"]]]],"法語的 u 是 [y]，不是 [u]。"],
+["u","[u]","像漢語 u，雙唇突出","3","v",[
+["ou、où、oû、aoû",[["nous","nu","我們"],["où","u","哪裡"],["coût","ku","費用"],["août","ut","八月（t 要發音）"]]]],""],
+["o","[o]","閉口的 o，舌後縮","5、6","v",[
+["au、eau",[["aube","ob","黎明"],["chaud","ʃo","熱的"],["beau","bo","美麗的"]]],
+["ô",[["tôt","to","早"],["hôtel","otɛl","飯店"]]],
+["o 在詞末開音節",[["dos","do","背"],["stylo","stilo","筆"]]],
+["o 在 [z] 音前",[["rose","roz","玫瑰"]]]],""],
+["open-o","[ɔ]","開口的 o，像「凹」","5、6","v",[
+["o 在詞首或詞中閉音節",[["or","ɔr","黃金"],["photo","fɔto","照片"],["col","kɔl","領子"],["comme","kɔm","像"]]],
+["au 在 r 前",[["aurore","ɔrɔr","曙光"],["laurier","lɔrje","月桂樹"]]],
+["um 在詞末",[["album","albɔm","相簿"],["forum","fɔrɔm","論壇"]]]],"例外：parfum 的 um 讀 [œ̃]（見鼻母音）。"],
+["e","[e]","介於 [i] 和 [ɛ]，嘴形扁","3、4、6","v",[
+["é、ée",[["été","ete","夏天"],["bébé","bebe","嬰兒"]]],
+["er 在動詞詞末",[["aller","ale","去"],["laisser","lɛse","讓"]]],
+["ez 在詞末",[["nez","ne","鼻子"],["chez","ʃe","在…家"],["allez","ale","去（vous）"]]],
+["es 在單音節詞",[["des","de","一些"],["mes","me","我的（複）"],["les","le","這些"]]],
+["eff-、ess-、ell- 在詞首",[["effet","efɛ","效果"],["essai","esɛ","嘗試"]]],
+["ai 在少數詞末或動詞第一人稱",[["quai","ke","月台"],["j'ai","ʒe","我有"]]]],"hôtel 要小心：ô 讀 [o]。"],
+["eps","[ɛ]","像「埃」，開口比 [e] 大","3、6","v",[
+["ê、è、ë",[["père","pɛr","爸爸"],["fête","fɛt","派對"],["Noël","nɔɛl","聖誕節"]]],
+["e 在閉音節",[["sel","sɛl","鹽"],["merci","mɛrsi","謝謝"],["mer","mɛr","海"]]],
+["e 在兩個相同子音前",[["Emma","ɛma","艾瑪"],["baguette","bagɛt","長棍麵包"]]],
+["et 在詞末（t 不發音）",[["ticket","tikɛ","票"],["tiret","tirɛ","連字號"]]],
+["ai、aî、ei、ay、ey",[["mai","mɛ","五月"],["plaît","plɛ","令人喜歡"],["Seine","sɛn","塞納河"],["Orsay","ɔrsɛ","奧賽"]]]],""],
+["sch","[ə]","很輕的「額」，嘴唇略圓","6、7","v",[
+["e 在單音節詞末",[["le","lə","這個（陽性）"],["ne","nə","不"],["de","də","的"]]],
+["e 在詞首開音節",[["petit","pəti","小的"],["semaine","səmɛn","星期"]]],
+["輔音＋輔音＋e＋輔音",[["mercredi","mɛrkrədi","星期三"],["entreprise","ɑ̃trəpriz","公司"]]],
+["e 在詞末（單音節以外）：不發音",[["gare","gar","車站"],["place","plas","廣場"],["table","tabl","桌子"]]],
+["母音＋輔音＋e＋輔音：不發音",[["samedi","samdi","星期六"],["avenue","avny","大道"]]]],""],
+["eu1","[ø]","像「餓」，嘴唇前突","7","v",[
+["eu、œu 在詞末開音節",[["pleut","plø","下雨"],["nœud","nø","結"]]],
+["eu 在詞首開音節",[["euro","øro","歐元"],["Europe","ørɔp","歐洲"]]],
+["eu 在 [t]、[z]、[ʒ] 前",[["feutre","føtr","氈頭筆"],["fameuse","famøz","著名的（陰）"]]]],""],
+["eu2","[œ]","開口較大的「餓」","7","v",[
+["eu、œu 在閉音節（後面有子音）",[["seul","sœl","獨自的"],["sœur","sœr","姐妹"],["heure","œr","小時"],["beurre","bœr","奶油"]]],
+["ue 在 c、g 後",[["accueil","akœj","接待"],["orgueil","ɔrgœj","驕傲"]]]],""],
+// ---- 鼻母音
+["an","[ɑ̃]","像「翁」，氣流同時走嘴和鼻","8","n",[
+["an、am",[["maman","mamɑ̃","媽媽"],["champ","ʃɑ̃","田野"]]],
+["en、em",[["enfant","ɑ̃fɑ̃","孩子"],["tempête","tɑ̃pɛt","暴風雨"]]]],""],
+["on","[ɔ̃]","嘴唇收圓的鼻音","8","n",[
+["on、om",[["honte","ɔ̃t","羞恥"],["bombe","bɔ̃b","炸彈"],["bonjour","bɔ̃ʒur","你好"]]]],""],
+["in","[ɛ̃]","像「安」，嘴角拉開","8","n",[
+["en 在 e／i／y 之後",[["coréen","kɔreɛ̃","韓國的"],["bien","bjɛ̃","好"],["moyen","mwajɛ̃","中等的"]]],
+["im、ym、aim、eim",[["simple","sɛ̃pl","簡單的"],["daim","dɛ̃","鹿皮"],["Reims","rɛ̃s","蘭斯"]]],
+["in、yn、ain、ein",[["dinde","dɛ̃d","火雞"],["pain","pɛ̃","麵包"],["ceinture","sɛ̃tyr","腰帶"]]],
+["en 在少數字",[["examen","ɛgzamɛ̃","考試"]]]],""],
+["un","[œ̃]","嘴唇收圓的「安」","8","n",[
+["un、um",[["lundi","lœ̃di","星期一"],["parfum","parfœ̃","香水"]]]],"鼻母音後面不能再有母音字母，也不能有 m、n：animal、une、pomme、bonne 都不是鼻母音。"],
+// ---- 半母音
+["j","[j]","像「耶」，短促","9","s",[
+["i 在母音前",[["miel","mjɛl","蜂蜜"],["bien","bjɛ̃","好"]]],
+["il 在詞末、母音後",[["ail","aj","大蒜"],["travail","travaj","工作"]]],
+["ill 在母音後",[["taille","taj","尺寸"],["mouiller","muje","弄濕"]]],
+["ill 在子音後讀 [ij]",[["famille","famij","家庭"]]],
+["y 在兩個母音之間（＝i＋i）",[["essayer","eseje","嘗試"],["moyen","mwajɛ̃","中等的"]]],
+["y 在母音前",[["yaourt","jaurt","優格"],["yeux","jø","眼睛"]]]],""],
+["wi","[ɥ]","像「迂」，短促","9","s",[
+["u 在母音前",[["lui","lɥi","他／她（重讀）"],["nuage","nɥaʒ","雲"]]]],""],
+["w","[w]","像「烏」，短促","9","s",[
+["ou 在母音前",[["oui","wi","是的"],["douane","dwan","海關"]]],
+["w",[["watt","wat","瓦特"],["whisky","wiski","威士忌"]]],
+["oi、oî ＝ [wa]",[["moi","mwa","我（重讀）"],["oiseau","wazo","鳥"],["boîte","bwat","盒子"]]],
+["oin ＝ [wɛ̃]",[["point","pwɛ̃","點"],["loin","lwɛ̃","遠"],["coin","kwɛ̃","角落"]]]],""],
+// ---- 子音
+["p","[p]","不送氣的 p","2","c",[["p、pp",[["pipe","pip","菸斗"],["papa","papa","爸爸"],["appel","apɛl","呼叫"]]]],"老師筆記：在母音前聽起來略近 [b]，雙寫 pp 只唸一個音。"],
+["t","[t]","不送氣的 t","2、7","c",[
+["t、tt",[["tête","tɛt","頭"],["table","tabl","桌子"],["attaque","atak","攻擊"]]],
+["ti＋母音通常讀 [sj]",[["action","aksjɔ̃","行動"],["nation","nasjɔ̃","國家"]]],
+["ti 在 s 後讀 [tj]",[["question","kɛstjɔ̃","問題"]]]],"老師筆記：在母音前聽起來略近 [d]。"],
+["k","[k]","像 k","3、6","c",[
+["c 在 a、o、u 或子音前",[["car","kar","因為"],["cou","ku","脖子"],["cube","kyb","立方體"],["classe","klas","班級"]]],
+["k、ck",[["kaki","kaki","卡其色"],["ticket","tikɛ","票"]]],
+["c、q 在詞末",[["sac","sak","包包"],["avec","avɛk","和"],["coq","kɔk","公雞"]]],
+["qu",[["qui","ki","誰"],["quel","kɛl","哪個"],["attaque","atak","攻擊"]]],
+["ch 在少數字",[["technique","tɛknik","技術"],["écho","eko","回聲"]]]],""],
+["b","[b]","p 加上聲帶振動","6","c",[["b、bb",[["beauté","bote","美麗"],["aube","ob","黎明"],["abbé","abe","神父"]]]],""],
+["d","[d]","t 加上聲帶振動","6","c",[["d、dd",[["dos","do","背"],["chaude","ʃod","熱的（陰）"],["addition","adisjɔ̃","帳單"]]]],""],
+["g","[g]","k 加上聲帶振動","6、7","c",[
+["g 在 a、o、u 或子音前",[["égal","egal","相等的"],["goût","gu","味道"],["légume","legym","蔬菜"],["glisser","glise","滑"]]],
+["gu 在 e、i、y 前（u 不發音）",[["guerre","gɛr","戰爭"],["digue","dig","堤防"]]]],"法語沒有 [c] 這個音。"],
+["f","[f]","上齒碰下唇","3","c",[["f、ff、ph",[["femme","fam","女人"],["affaire","afɛr","事情"],["phare","far","燈塔"]]]],""],
+["v","[v]","f 加上聲帶振動","7","c",[["v",[["vif","vif","活躍的"],["vélo","velo","腳踏車"],["vu","vy","看見"]]]],""],
+["s","[s]","像「絲」","4、6","c",[
+["s 在詞首或子音旁；ss",[["site","sit","網站"],["passe","pas","經過"],["salle","sal","房間"],["sort","sɔr","命運"]]],
+["ç",[["ça","sa","這個"],["leçon","ləsɔ̃","課"]]],
+["c 在 e、i、y 前",[["ici","isi","這裡"],["cycle","sikl","週期"],["cesser","sese","停止"],["ciel","sjɛl","天空"]]],
+["x 在少數數字詞",[["six","sis","六"],["dix","dis","十"]]]],"要在兩個母音中間讀 [s]，要寫成 ss、ç 或 c。"],
+["z","[z]","s 加上聲帶振動","4","c",[
+["z",[["zèle","zɛl","熱忱"],["nazi","nazi","納粹"],["azur","azyr","蔚藍"]]],
+["s 在兩個母音字母中間",[["base","baz","基礎"],["Asie","azi","亞洲"],["valise","valiz","行李箱"],["vase","vaz","花瓶"]]]],""],
+["sh","[ʃ]","像「噓」，嘴唇略圓","3","c",[["ch、sch",[["Chanel","ʃanɛl","香奈兒"],["cher","ʃɛr","親愛的／貴"],["fiche","fiʃ","卡片"],["schisme","ʃism","分裂"]]]],"ch 少數字讀 [k]（technique、écho）。"],
+["zh","[ʒ]","sh 加上聲帶振動，像「日」","6、1","c",[
+["j",[["jour","ʒur","日子"],["jeune","ʒœn","年輕的"],["déjà","deʒa","已經"]]],
+["g 在 e、i、y 前",[["âge","ɑʒ","年齡"],["gèle","ʒɛl","結冰"],["argile","arʒil","黏土"]]]],""],
+["r","[r]","喉嚨後面輕輕摩擦，像漱口","4","c",[["r、rr",[["cher","ʃɛr","親愛的"],["rire","rir","笑"],["merci","mɛrsi","謝謝"]]]],""],
+["m","[m]","雙唇閉合","5","c",[["m、mm",[["masse","mas","質量"],["lime","lim","銼刀"],["immaculé","imakyle","純潔的"]]]],""],
+["n","[n]","舌尖頂上齒齦","5","c",[["n、nn",[["année","ane","年"],["nul","nyl","零分"],["nappe","nap","桌布"]]],["mn（m 不發音）",[["automne","ɔtɔn","秋天"]]]],""],
+["gn","[ɲ]","像「尼」","7","c",[["gn",[["ligne","liɲ","線"],["signal","siɲal","信號"],["gagner","gaɲe","贏"],["Espagne","ɛspaɲ","西班牙"]]]],""],
+["l","[l]","舌尖頂上齒齦","5","c",[["l、ll",[["elle","ɛl","她"],["animal","animal","動物"],["Lille","lil","里爾"]]]],""],
+["x","字母 x","五種讀法","9","c",[
+["一般：[ks]",[["taxi","taksi","計程車"],["exprimer","ɛksprime","表達"]]],
+["詞首 ex＋母音：[gz]",[["examen","ɛgzamɛ̃","考試"],["exercice","ɛgzɛrsis","練習"]]],
+["少數：[s]",[["dix","dis","十"],["six","sis","六"]]],
+["少數：[z]",[["sixième","sizjɛm","第六"],["dix-huit","dizɥit","十八"]]],
+["詞末多半不發音",[["paix","pɛ","和平"],["doux","du","柔軟的"]]]],""]
+];
+var SOUND_NAMES={a:"[a]",i:"[i]",y:"[y]",u:"[u]",o:"[o]","open-o":"[ɔ]",e:"[e]",eps:"[ɛ]",sch:"[ə]",eu1:"[ø]",eu2:"[œ]",an:"[ɑ̃]",on:"[ɔ̃]",in:"[ɛ̃]",un:"[œ̃]"};
+// 規則卡
+var RULES=[
+["詞末：哪些字母要唸、哪些不唸","1",[
+["詞末子音一般不發音",[["salut","saly","嗨"]]],
+["但 c、r、f、l（口訣「去吃滷肉飯」Q、C、L、R、F）在詞末要唸",[["bonjour","bɔ̃ʒur","你好"],["sac","sak","包包"],["animal","animal","動物"]]],
+["詞末的 e 一般不發音",[["table","tabl","桌子"],["pile","pil","電池"]]],
+["要小心的例外",[["août","ut","八月（t 要唸）"],["maïs","mais","玉米（s 要唸）"]]]]],
+["音符：不是裝飾，會改變唸法","1",[
+["é → [e]",[["thé","te","茶"]]],
+["è、ê → [ɛ]",[["tête","tɛt","頭"]]],
+["à、ù 不改唸法，只用來區分字義",[["là","la","那裡（對照 la 這個）"]]],
+["î、â、ô、û 一般不改唸法（ô 唸 [o]）",[["île","il","島"]]],
+["ï（分音符）：i 要單獨發音",[["maïs","mais","玉米"]]],
+["ç（軟音符）：唸 [s]",[["ça","sa","這個"]]]]],
+["省音：短字遇到母音就縮短","10",[
+["je、me、te、le、ce、si 後面接母音或啞音 h，e 丟掉改寫撇號",[["je m'appelle","ʒə mapɛl","我叫"],["c'est","sɛ","這是"],["j'ai","ʒe","我有"],["je t'aime","ʒə tɛm","我愛你"],["s'il te plaît","sil tə plɛ","請"],["l'hôtel","lotɛl","飯店（啞音 h）"]]],
+["虛音 h 當子音，不省音",[["la honte","la ɔ̃t","羞恥"]]]]],
+["連音：前字本來就唸的子音，滑進後面的母音","10",[
+["il、elle、une 這類結尾本來就發音的字，直接和後面母音連",[["il aime","il ɛm","他喜歡"],["il y a","il i ja","有"],["une heure","yn œr","一點鐘"]]]]],
+["聯誦：原本不唸的詞末子音，在同一節奏組裡突然要唸","10",[
+["後面接母音或啞音 h，詞末子音要和它合成一個音節",[["vous êtes","vu zɛt","你們是"],["un étudiant","œ̃ ne-ty-djɑ̃","一位大學生"],["les images","le zi-maʒ","這些圖片"],["Bon appétit","bɔ̃ napeti","用餐愉快"]]],
+["數字的聯誦：un → n；deux、trois、six、dix → z；cinq → k；neuf → v；vingt → t",[["deux ans","dø zɑ̃","兩年"],["dix-neuf ans","diz-nœ vɑ̃","十九歲"]]],
+["et 永遠不聯誦，t 永遠不唸",[["Et elle ?","e ɛl","那她呢？"],["Et eux ?","e ø","那他們呢？"]]],
+["est-il、sont-ils 要加 t 的音",[["est-il","ɛ til","他是…嗎？"],["sont-ils","sɔ̃ til","他們是…嗎？"]]]]],
+["一組容易混的同音字","2",[
+["es、est 都唸 [ɛ]；sont、son 都唸 [sɔ̃]，要靠前面的主語分辨",[["tu es","ty ɛ","你是"],["il est","il ɛ","他是"],["ils sont","il sɔ̃","他們是"],["son père","sɔ̃ pɛr","他的父親"]]],
+["陰陽性唸法會改變",[["français","frɑ̃sɛ","法國的（陽）"],["française","frɑ̃sɛz","法國的（陰）"],["italien","italjɛ̃","義大利的（陽）"],["italienne","italjɛn","義大利的（陰）"]]],
+["陰陽性唸法不變，只多寫一個 e",[["fatigué","fatige","累（陽）"],["fatiguée","fatige","累（陰）"]]]]]
+];
+// 反查：看到這個拼寫 → 唸什麼
+var LOOK=[
+["a、à、â","[a]","la、là"],["e（單音節詞末）","[ə]","le、ne、de"],["e（閉音節）、è、ê、ë、ai、ei","[ɛ]","mer、père、mai、Seine"],["é、er／ez 詞末","[e]","été、aller、chez"],
+["i、î、ï","[i]","il、île、maïs"],["y（子音前）","[i]","stylo"],["y（兩母音間）","[i＋j]","moyen"],["u、û","[y]","une、sûr"],["ou、où、oû","[u]","nous、où"],
+["au、eau、ô","[o]","beau、tôt"],["au 在 r 前、o 閉音節","[ɔ]","laurier、photo"],["oi、oî","[wa]","moi、boîte"],["oin","[wɛ̃]","loin"],
+["eu／œu（詞末或 [t][z][ʒ] 前）","[ø]","pleut、feutre"],["eu／œu（後面有子音）","[œ]","seul、sœur"],
+["an、am、en、em","[ɑ̃]","enfant"],["on、om","[ɔ̃]","bonjour"],["in、im、ain、ein、yn、ym","[ɛ̃]","pain、simple"],["un、um（parfum）","[œ̃]","lundi、parfum"],
+["c（a／o／u 前）、k、qu","[k]","car、qui"],["c（e／i／y 前）、ç、ss","[s]","ici、ça、passe"],["s（兩母音間）、z","[z]","base、zèle"],
+["g（a／o／u 前）、gu（e／i 前）","[g]","goût、guerre"],["g（e／i／y 前）、j","[ʒ]","âge、jour"],["ch、sch","[ʃ]","cher"],["gn","[ɲ]","ligne"],["ph","[f]","phare"],
+["ill（母音後）、il（詞末母音後）","[j]","taille、travail"],["ti＋母音","[sj]","action"],["h","不發音","l'hôtel"],["詞末 e","不發音","table"]
+];
+
+
+function mapSoundHTML(){
+function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function chip(c){return '<button class="chip" data-s="'+esc(c[0])+'"><b>'+esc(c[0])+'</b> <i>['+esc(c[1])+'] '+esc(c[2])+'</i></button>'}
+function rules(rs){return rs.map(function(r){return '<div class="rl"><div class="cond">'+esc(r[0])+'</div><div class="chips">'+r[1].map(chip).join("")+'</div></div>'}).join("")}
+function card(x){return '<div class="sc"><div class="sch"><span class="ipa">'+esc(x[1])+'</span><span class="like">'+esc(x[2])+'</span><span class="l">第 '+esc(x[3])+' 課</span></div>'+rules(x[5])+(x[6]?'<p class="snote">'+esc(x[6])+'</p>':'')+'</div>'}
+var groups=[["lk","看到拼寫，唸什麼（快速反查）","遇到不會唸的字，先從這裡找拼寫。","lookup"],["v","母音","11 個口腔母音。法語的 u 是 [y]，ou 才是 [u]。","v"],["n","鼻母音","氣流同時走嘴和鼻子，4 個。","n"],["s","半母音","很短的「耶、迂、烏」。","s"],["c","子音","按發音分，每個音列出所有會遇到的拼寫。","c"],["r","規則與例外","詞末、音符、省音、連音、聯誦。","rules"],["num","數字 0–20","聯誦最常出現在數字。IPA 是標準唸法，我補的。","num"]];
+var h='<div class="ssub">'+groups.map(function(g){return '<button data-go="g-'+g[0]+'">'+g[1].split("（")[0]+'</button>'}).join("")+'</div>';
+groups.forEach(function(g){h+='<section class="sg" id="g-'+g[0]+'"><h2>'+g[1]+'</h2><p class="say">'+g[2]+'</p>';
+if(g[3]=="lookup"){h+='<div class="tw2"><table class="lk"><thead><tr><th>拼寫</th><th>唸法</th><th>例字</th></tr></thead><tbody>'+LOOK.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td></tr>'}).join("")+'</tbody></table></div>'}
+else if(g[3]=="rules"){RULES.forEach(function(r){h+='<div class="sc"><div class="sch"><span class="ipa" style="font-size:17px;color:var(--ink)">'+esc(r[0])+'</span><span class="l">第 '+esc(r[1])+' 課</span></div>'+rules(r[2])+'</div>'})}
+else if(g[3]=="num"){var N=[["zéro","zero","0"],["un","œ̃","1"],["deux","dø","2"],["trois","trwa","3"],["quatre","katr","4"],["cinq","sɛ̃k","5"],["six","sis","6"],["sept","sɛt","7"],["huit","ɥit","8"],["neuf","nœf","9"],["dix","dis","10"],["onze","ɔ̃z","11"],["douze","duz","12"],["treize","trɛz","13"],["quatorze","katɔrz","14"],["quinze","kɛ̃z","15"],["seize","sɛz","16"],["dix-sept","disɛt","17"],["dix-huit","dizɥit","18"],["dix-neuf","diznœf","19"],["vingt","vɛ̃","20"]];h+='<div class="sc"><div class="chips">'+N.map(chip).join("")+'</div></div>'}
+else{SOUNDS.filter(function(x){return x[4]==g[3]}).forEach(function(x){h+=card(x)})}
+h+='</section>'});
+h+='<p class="foot">資料整理自第一到第十課的筆記。例字與 IPA 取自課程內容；數字 11–20 的 IPA 和反查表的分類是我整理補的。老師筆記說 [p][t][k] 在母音前聽起來略近 [b][d][g]，這是聽感，寫法不變。</p>';
+return h;}
+
+function isDark(){const r=document.documentElement.getAttribute('data-theme');return r==='dark'||(r!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
+let sub='sound', sc=0;
+return function(v){
+  v.innerHTML='';
+  const host=document.createElement('div'); host.id='mapHost'; if(isDark()) host.setAttribute('data-dark','');
+  const sh=host.attachShadow({mode:'open'});
+  sh.innerHTML='<style>'+MAP_CSS+'</style><main class="wrap"><p class="lead">'+"一到十課的發音總表，加上十一到二十二課的文法拼圖。藍色的法文都可以點，會念給你聽。"+'</p><div class="tabs" role="tablist"><button role="tab" id="tb-sound" aria-selected="'+(sub==='sound')+'">發音總表（1–10 課）</button><button role="tab" id="tb-gram" aria-selected="'+(sub==='gram')+'">文法拼圖（11–22 課）</button></div><div id="tab-sound" role="tabpanel"'+(sub==='sound'?'':' hidden')+'>'+mapSoundHTML()+'</div><div id="tab-gram" role="tabpanel"'+(sub==='gram'?'':' hidden')+'>'+MAP_GRAM+'</div></main>';
+  sh.addEventListener('click',function(e){
+    const t=e.target;
+    const f=t.closest('.fr,.chip'); if(f){ say(f.getAttribute('data-s')); return }
+    const tb=t.closest('[role=tab]'); if(tb){ sub=tb.id==='tb-sound'?'sound':'gram'; sh.getElementById('tab-sound').hidden=sub!=='sound'; sh.getElementById('tab-gram').hidden=sub!=='gram'; sh.getElementById('tb-sound').setAttribute('aria-selected',sub==='sound'); sh.getElementById('tb-gram').setAttribute('aria-selected',sub==='gram'); window.scrollTo(0,0); return }
+    const a=t.closest('a[href^="#"]'); if(a){ e.preventDefault(); const el=sh.getElementById(a.getAttribute('href').slice(1)); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); return }
+    const g=t.closest('[data-go]'); if(g){ const el=sh.getElementById(g.getAttribute('data-go')); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}) }
+  });
+  v.appendChild(host);
+};
+})();
+
 /* ============================ 學習頁 ============================ */
 function renderTabs(){
   const nWrong = Object.keys(bank()).length;
-  const T = [['vocab','單字'],['grammar','文法'],['sent','句子'],['hw','作業'],['practice','練習'],['wrong','錯題本']];
+  const T = [['vocab','單字'],['grammar','文法'],['sent','句子'],['hw','作業'],['practice','練習'],['map','地圖'],['wrong','錯題本']];
   $('#tabs').innerHTML = T.map(([k,n]) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${n}${k==='wrong'&&nWrong?`<span class="n">${nWrong}</span>`:''}</button>`).join('');
 }
 function render(){
   readReset();
   renderTabs();
   const v = $('#view');
-  ({vocab:vocabView, grammar:grammarView, sent:sentView, hw:hwView, practice:practiceView, wrong:wrongView})[S.tab](v);
-  $('#readbar').hidden = S.tab === 'practice' || !readBuild().length;
+  ({vocab:vocabView, grammar:grammarView, sent:sentView, hw:hwView, practice:practiceView, map:mapView, wrong:wrongView})[S.tab](v);
+  $('#readbar').hidden = S.tab === 'practice' || S.tab === 'map' || !readBuild().length;
   $('#gleg').hidden = true;
   syncTop();
   { const nv=$('.tabrow'); if(nv) document.documentElement.style.setProperty('--navh', nv.offsetHeight+'px'); }
