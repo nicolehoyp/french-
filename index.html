@@ -48,10 +48,15 @@ h1 small{display:block;font-size:13px;font-weight:700;color:var(--muted);letter-
 .dayPick{position:relative;display:inline-block;vertical-align:middle}
 #dayBtn{font:inherit;font-weight:800;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 #dayPanel{position:absolute;z-index:60;left:0;top:calc(100% + 6px);width:min(340px,86vw);max-height:70vh;overflow:auto;background:var(--surface);border:2px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:6px}
-#dayPanel .lvh{display:flex;justify-content:space-between;align-items:center;width:100%;font:inherit;font-weight:900;padding:9px 10px;border:0;border-radius:10px;background:var(--line);color:var(--ink);cursor:pointer;margin:2px 0}
+#dayPanel .lvh{display:flex;justify-content:space-between;align-items:center;width:100%;font:inherit;font-weight:900;padding:7px 10px;border:2px solid transparent;border-radius:10px;background:color-mix(in srgb,var(--lc) 26%,var(--surface));color:var(--ink);cursor:pointer;margin:4px 0}
+#dayPanel [data-lv=A1]{--lc:#2c5bff}
+#dayPanel [data-lv=A2]{--lc:#e07a00}
+#dayPanel .lvh.cur{border-color:var(--lc)}
+#dayPanel .opt.on{background:color-mix(in srgb,var(--lc) 12%,var(--surface))}
+#dayPanel .opt.on:hover{background:color-mix(in srgb,var(--lc) 18%,var(--surface))}
 #dayPanel .lvh span{font-weight:600;font-size:.85em;opacity:.75}
 #dayPanel .opt{display:block;width:100%;text-align:left;font:inherit;font-weight:700;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--ink);cursor:pointer;line-height:1.35}
-#dayPanel .opt:hover,#dayPanel .opt.on{background:var(--line)}
+#dayPanel .opt:hover{background:var(--line)}
 #dayPanel .opt.on{font-weight:900}
 select{font:inherit;font-weight:800;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink)}
 nav.tabs{flex:1 1 auto;min-width:0;display:flex;gap:6px;padding:10px 0;overflow-x:auto}
@@ -2494,14 +2499,15 @@ document.addEventListener('keydown', e => {
 });
 const lvlOf = l => (parseInt(String(l.id).slice(1),10) >= 25 ? 'A2' : 'A1');
 const dayOpen = {A1:false, A2:true};
-function dayLabel(id){ const l = LESSONS.find(x=>x.id===id) || LESSONS[LESSONS.length-1]; return l.day + ' ・ ' + l.title; }
+const dayTitle = t => String(t).replace(/你好法語\s*/g,'');
+function dayLabel(id){ const l = LESSONS.find(x=>x.id===id) || LESSONS[LESSONS.length-1]; return l.day + ' ・ ' + dayTitle(l.title); }
 function buildDayPanel(){
   $('#daySel').innerHTML = LESSONS.map(l=>`<option value="${l.id}">${esc(l.day)}</option>`).join('');
   $('#daySel').value = S.lesson;
   $('#dayBtn').textContent = dayLabel(S.lesson) + ' ▾';
   $('#dayPanel').innerHTML = ['A1','A2'].map(lv => { const ls = LESSONS.filter(l=>lvlOf(l)===lv); if(!ls.length) return '';
-    return `<button type="button" class="lvh" data-lv="${lv}"><b>${lv}　${lv==='A1'?'第一到二十四課':'第二十五課起'}</b><span>${ls.length} 課 ${dayOpen[lv]?'▾ 收起':'▸ 展開'}</span></button>` +
-      (dayOpen[lv] ? ls.map(l=>`<button type="button" class="opt${l.id===S.lesson?' on':''}" data-id="${l.id}">${esc(l.day)} ・ ${esc(l.title)}${l.id===newestL()?'（新）':''}</button>`).join('') : ''); }).join('');
+    return `<button type="button" class="lvh${ls.some(l=>l.id===S.lesson)?' cur':''}" data-lv="${lv}"><b>${lv}　${lv==='A1'?'第一到二十四課':'第二十五課起'}</b><span>${ls.length} 課 ${dayOpen[lv]?'▾ 收起':'▸ 展開'}</span></button>` +
+      (dayOpen[lv] ? ls.map(l=>`<button type="button" class="opt${l.id===S.lesson?' on':''}" data-id="${l.id}" data-lv="${lv}">• ${esc(l.day)} ・ ${esc(dayTitle(l.title))}${l.id===newestL()?'（新）':''}</button>`).join('') : ''); }).join('');
 }
 buildDayPanel();
 $('#dayBtn').addEventListener('click', e => { e.stopPropagation(); const pn=$('#dayPanel'); pn.hidden=!pn.hidden; $('#dayBtn').setAttribute('aria-expanded', String(!pn.hidden)); });
